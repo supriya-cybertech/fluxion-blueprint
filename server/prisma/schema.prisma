@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  name          String?
+  role          Role           @default(PARTICIPANT)
+  avatar        String?
+  bio           String?
+  bondsCreated  Bond[]         @relation("BondCreator")
+  investments   Investment[]
+  verifications Verification[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+enum Role {
+  PARTICIPANT
+  INVESTOR
+  VERIFIER
+  ADMIN
+}
+
+model Bond {
+  id            String         @id @default(uuid())
+  title         String
+  description   String
+  fundingGoal   Float
+  fundedAmount  Float          @default(0)
+  creatorId     String
+  creator       User           @relation("BondCreator", fields: [creatorId], references: [id])
+  status        BondStatus     @default(DRAFT)
+  healthGoal    String?
+  knowledgeGoal String?
+  communityGoal String?
+  envGoal       String?
+  investments   Investment[]
+  verifications Verification[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+enum BondStatus {
+  DRAFT
+  PENDING_FUNDING
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+model Investment {
+  id        String   @id @default(uuid())
+  amount    Float
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  bondId    String
+  bond      Bond     @relation(fields: [bondId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model Verification {
+  id           String           @id @default(uuid())
+  bondId       String
+  bond         Bond             @relation(fields: [bondId], references: [id])
+  verifierId   String
+  verifier     User             @relation(fields: [verifierId], references: [id])
+  type         VerificationType
+  evidenceUrl  String?
+  description  String
+  status       VStatus          @default(PENDING)
+  createdAt    DateTime         @default(now())
+}
+
+enum VerificationType {
+  SELF
+  PEER
+  EXPERT
+  ALGORITHMIC
+}
+
+enum VStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
